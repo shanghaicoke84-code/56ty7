@@ -1,174 +1,36 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>The Hub</title>
-<style>
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  body {
-    background: #0b0b0c;
-    color: #f3f3f5;
-    font-family: system-ui, -apple-system, sans-serif;
-    min-height: 100vh;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    padding: 24px;
-  }
-  #lockBox, #hubBox {
-    width: 100%;
-    max-width: 720px;
-    background: #141418;
-    border: 1px solid #26262e;
-    border-radius: 14px;
-    padding: 28px;
-    box-shadow: 0 20px 60px rgba(0,0,0,0.7);
-  }
-  h1 { font-size: 1.5rem; margin-bottom: 14px; color: #e89015; }
-  input {
-    width: 100%;
-    padding: 12px 14px;
-    border-radius: 8px;
-    border: 1px solid #32323c;
-    background: #0b0b0c;
-    color: #fff;
-    font-size: 1rem;
-    margin-bottom: 12px;
-  }
-  button {
-    padding: 11px 18px;
-    border-radius: 8px;
-    border: none;
-    background: #e89015;
-    color: #111;
-    font-weight: 800;
-    cursor: pointer;
-    font-size: 0.95rem;
-  }
-  .grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-    gap: 14px;
-    margin-top: 16px;
-  }
-  .card {
-    background: #1c1c22;
-    border: 1px solid #2e2e38;
-    border-radius: 10px;
-    padding: 18px;
-    cursor: pointer;
-    transition: transform 0.15s, border-color 0.15s;
-  }
-  .card:hover { transform: translateY(-2px); border-color: #e89015; }
-  .card h3 { font-size: 1.05rem; margin-bottom: 6px; }
-  .card span { font-size: 0.8rem; color: #9a9aa6; }
-  #status { margin-top: 14px; color: #ff8a3d; font-size: 0.88rem; }
-  #playerWrap {
-    position: fixed;
-    inset: 0;
-    background: #000;
-    display: none;
-    z-index: 999;
-  }
-  #gameFrame { width: 100%; height: 100%; border: none; }
-  #backBtn {
-    position: fixed;
-    top: 12px;
-    left: 12px;
-    z-index: 1000;
-    background: rgba(20,20,24,0.85);
-    color: #fff;
-    border: 1px solid #e89015;
-    padding: 7px 14px;
-    border-radius: 8px;
-    font-size: 0.82rem;
-  }
-</style>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <title>House of Hazards</title>
+  <style>
+    html, body, #gameContainer {
+      width: 100%; height: 100%; margin: 0; padding: 0;
+      overflow: hidden; background: #000;
+    }
+    #err {
+      position: fixed; bottom: 12px; left: 12px; right: 12px;
+      color: #ff6b6b; font: 600 14px system-ui, sans-serif; z-index: 99;
+    }
+  </style>
+  <script>
+    try { window.localStorage.getItem("test"); } catch (e) {
+      const mem = {};
+      Object.defineProperty(window, "localStorage", {
+        value: { getItem: k => mem[k] || null, setItem: (k, v) => { mem[k] = String(v); }, removeItem: k => { delete mem[k]; } }
+      });
+    }
+  </script>
+  <script src="UnityLoader.js" onerror="document.getElementById('err').textContent='Missing UnityLoader.js'"></script>
 </head>
 <body>
-
-<div id="lockBox">
-  <h1>Enter Access Code</h1>
-  <input id="pw" type="password" placeholder="Access code..." onkeydown="if(event.key==='Enter') unlock()" />
-  <button onclick="unlock()">Unlock Hub</button>
-  <div id="lockMsg" style="color:#ff5a5a;margin-top:10px;font-size:0.85rem;"></div>
-</div>
-
-<div id="hubBox" style="display:none;">
-  <h1>The Hub</h1>
-  <div class="grid" id="grid"></div>
-  <div id="status"></div>
-</div>
-
-<div id="playerWrap">
-  <button id="backBtn" onclick="closeGame()">← Back to Hub</button>
-  <iframe id="gameFrame" sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-modals allow-pointer-lock"></iframe>
-</div>
-
-<script>
-const GAMES = [
-  {
-    name: "House of Hazards",
-    tag: "2–4 Player • Party",
-    file: "https://raw.githubusercontent.com/shanghaicoke84-code/3456/refs/heads/main/houseofhazards/index.html",
-    base: "https://cdn.jsdelivr.net/gh/shanghaicoke84-code/3456@main/houseofhazards/"
-  },
-  {
-    name: "Car King Arena",
-    tag: "3D Arena • WebGL",
-    file: "https://raw.githubusercontent.com/shanghaicoke84-code/3456/refs/heads/main/cargame.html",
-    base: "https://raw.githubusercontent.com/shanghaicoke84-code/3456/refs/heads/main/"
-  }
-];
-
-function unlock() {
-  if (document.getElementById("pw").value === "Atlas26") {
-    document.getElementById("lockBox").style.display = "none";
-    document.getElementById("hubBox").style.display = "block";
-    renderGames();
-  } else {
-    document.getElementById("lockMsg").textContent = "Incorrect code.";
-  }
-}
-
-function renderGames() {
-  const grid = document.getElementById("grid");
-  grid.innerHTML = "";
-  GAMES.forEach(g => {
-    const div = document.createElement("div");
-    div.className = "card";
-    div.innerHTML = `<h3>${g.name}</h3><span>${g.tag}</span>`;
-    div.onclick = () => launchGame(g);
-    grid.appendChild(div);
-  });
-}
-
-async function launchGame(game) {
-  const status = document.getElementById("status");
-  status.textContent = "Loading " + game.name + "...";
-  try {
-    const res = await fetch(game.file + "?t=" + Date.now());
-    if (!res.ok) throw new Error("HTTP " + res.status);
-    let html = await res.text();
-    html = html.replace(/<script[^>]*src=["']\/cloak\.js["'][^>]*><\/script>/gi, "");
-    if (!/<base\s/i.test(html)) {
-      html = html.replace(/<head[^>]*>/i, m => `${m}\n<base href="${game.base}">`);
+  <div id="gameContainer"></div>
+  <div id="err"></div>
+  <script>
+    if (typeof UnityLoader !== "undefined") {
+      UnityLoader.instantiate("gameContainer", "Build/HouseOfHazardsPoki.json");
     }
-    const frame = document.getElementById("gameFrame");
-    frame.srcdoc = html;
-    document.getElementById("playerWrap").style.display = "block";
-    status.textContent = "";
-  } catch (err) {
-    status.textContent = "Failed to load " + game.name + ": " + err.message;
-  }
-}
-
-function closeGame() {
-  document.getElementById("gameFrame").srcdoc = "";
-  document.getElementById("playerWrap").style.display = "none";
-}
-</script>
+  </script>
 </body>
 </html>
